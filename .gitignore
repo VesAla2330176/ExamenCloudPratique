@@ -5,3 +5,5 @@ dist/
 .vite/
 coverage/
 /CONTRAT.xlsx
+
+.firebase/
