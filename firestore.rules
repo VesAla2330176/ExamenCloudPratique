@@ -7,14 +7,17 @@ service cloud.firestore {
 
     match /activities/{activityId} {
 
-      // Billet 30
+      // Billet 30 - le document existant appartient a l'utilisateur connecte.
       function estProprietaire() {
-        return false;
+        return request.auth != null
+          && resource.data.owner_uid == request.auth.uid;
       }
 
-      // Billet 30
+      // Billet 30 - le document envoye est etiquete au nom de l'utilisateur connecte
+      // (empeche de creer une activite pour quelqu'un d'autre ou d'en changer le proprietaire).
       function sAttribueAMoi() {
-        return false;
+        return request.auth != null
+          && request.resource.data.owner_uid == request.auth.uid;
       }
 
       allow get, list: if estProprietaire();

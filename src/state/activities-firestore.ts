@@ -1,8 +1,20 @@
 /** Billets 26 a 29 - Les activites dans Firestore ; la configuration reste dans IndexedDB. */
-import { deleteDoc, doc, setDoc, writeBatch, type DocumentData, type QuerySnapshot } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  writeBatch,
+  type DocumentData,
+  type QuerySnapshot
+} from "firebase/firestore";
 import { getFirestoreDb } from "../firebase/app.ts";
 import { isFirebaseConfigured } from "../firebase/config.ts";
 import { getCurrentUid } from "./auth-state.ts";
+import { buildNewActivityRecord } from "./activity-defaults.ts";
 import type { Activity } from "../types/activity.ts";
 
 export const ACTIVITIES_COLLECTION = "activities";
@@ -36,13 +48,22 @@ function fingerprint(activity: Activity): string {
 
 /** Billets 27 et 29 - Lit les activites de l'utilisateur connecte. */
 export async function loadMyActivitiesFromFirestore(): Promise<Activity[]> {
-  // Billets 27 et 29
-  throw new Error("Billets 27 et 29 : la lecture des activites n'est pas branchee.");
+  const uid = getCurrentUid();
+  if (!uid) return [];
+
+  // Billet 27 - lecture de la collection ; Billet 29 - filtre sur le proprietaire. Le filtre
+  // est aussi exige par les regles (billet 30) : une requete non filtree serait refusee.
+  const q = query(collection(getFirestoreDb(), ACTIVITIES_COLLECTION), where("owner_uid", "==", uid));
+  return adoptSnapshot(await getDocs(q));
 }
 
 /** Transforme l'instantane Firestore en tableau d'Activity et amorce le cache de synchronisation. */
 function adoptSnapshot(snapshot: QuerySnapshot<DocumentData>): Activity[] {
-  const activities = snapshot.docs.map(d => ({ ...(d.data() as Activity), id: d.id }));
+  // Les champs absents (document cree a la main dans la console, p. ex.) prennent les valeurs
+  // d'une activite neuve : sans ca, l'interface plante sur un champ undefined (name.trim()...).
+  const activities = snapshot.docs.map(
+    d => ({ ...buildNewActivityRecord(d.id, "", "soumission"), ...(d.data() as Activity), id: d.id }) as Activity
+  );
   lastSyncedById = new Map(activities.map(a => [a.id, fingerprint(a)]));
   return activities;
 }
@@ -89,7 +110,8 @@ export async function syncActivitiesToFirestore(activities: Activity[]): Promise
 
     if (lastSyncedById.get(activity.id) === print) continue; // inchangee
 
-    // Billet 28
+    // Billet 28 - creation ou modification, etiquetee au nom de l'utilisateur connecte.
+    batch.set(doc(db, ACTIVITIES_COLLECTION, activity.id), payload);
 
     pending++;
   }

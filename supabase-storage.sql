@@ -30,3 +30,78 @@
 
 
 -- Votre script a partir d'ici :
+
+-- 1 et 2. Bucket prive, 2 Mo max, images seulement (cf. MAX_BYTES / ALLOWED_TYPES).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'profile-photos',
+  'profile-photos',
+  false,
+  2097152,
+  array['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+)
+on conflict (id) do update set
+  public             = excluded.public,
+  file_size_limit    = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- 4. Le jeton vient-il bien de NOTRE projet Firebase ? (emetteur et audience du JWT)
+create or replace function public.est_jeton_firebase_du_projet()
+returns boolean
+language sql
+stable
+as $$
+  select
+    (auth.jwt() ->> 'iss') = 'https://securetoken.google.com/cloudexamenpratique'
+    and (auth.jwt() ->> 'aud') = 'cloudexamenpratique';
+$$;
+
+-- 3. Chacun ne touche qu'a son dossier : premier segment du chemin = UID Firebase (claim "sub").
+-- "to public" et non "to authenticated" : le jeton Firebase n'a pas de claim "role", Supabase
+-- le traite donc comme "anon". La securite vient des verifications iss/aud/sub du jeton signe.
+drop policy if exists "profile_photos_select_own" on storage.objects;
+drop policy if exists "profile_photos_insert_own" on storage.objects;
+drop policy if exists "profile_photos_update_own" on storage.objects;
+drop policy if exists "profile_photos_delete_own" on storage.objects;
+
+create policy "profile_photos_select_own"
+on storage.objects for select
+to public
+using (
+  bucket_id = 'profile-photos'
+  and public.est_jeton_firebase_du_projet()
+  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
+);
+
+create policy "profile_photos_insert_own"
+on storage.objects for insert
+to public
+with check (
+  bucket_id = 'profile-photos'
+  and public.est_jeton_firebase_du_projet()
+  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
+);
+
+-- L'upsert (remplacement) a besoin de select + update.
+create policy "profile_photos_update_own"
+on storage.objects for update
+to public
+using (
+  bucket_id = 'profile-photos'
+  and public.est_jeton_firebase_du_projet()
+  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
+)
+with check (
+  bucket_id = 'profile-photos'
+  and public.est_jeton_firebase_du_projet()
+  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
+);
+
+create policy "profile_photos_delete_own"
+on storage.objects for delete
+to public
+using (
+  bucket_id = 'profile-photos'
+  and public.est_jeton_firebase_du_projet()
+  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
+);
