@@ -63,7 +63,7 @@ PARTIE 2 - BILLETS FIREBASE ET SUPABASE (avec IA, 6 points chacun)
     Code : src/firebase/app.ts
     Capture d'ecran demandee : l'utilisateur de test dans la console.
     Fait : getFirebaseAuth() renvoie getAuth(app) ; fournisseur Courriel/mot de passe active,
-    utilisateur de test cree dans la console, capture dans screenshots/.
+    utilisateur de test cree dans la console, capture : screenshots/billet23_utilisateur_test.png
 
 [X] Billet 24 - Permettre a l'utilisateur de creer un compte.
     Code : src/services/auth.ts
@@ -80,7 +80,8 @@ PARTIE 2 - BILLETS FIREBASE ET SUPABASE (avec IA, 6 points chacun)
     Code : src/firebase/app.ts
     Capture d'ecran demandee : la collection dans la console.
     Fait : getFirestoreDb() renvoie getFirestore(app) ; base Firestore creee et collection
-    "activities" creee dans la console (document avec owner_uid), capture dans screenshots/.
+    "activities" creee dans la console (document avec owner_uid), capture :
+    screenshots/billet26_collection_activities.png
 
 [X] Billet 27 - Lire les activites depuis Firestore et les afficher.
     Code : src/state/activities-firestore.ts
@@ -102,7 +103,8 @@ PARTIE 2 - BILLETS FIREBASE ET SUPABASE (avec IA, 6 points chacun)
     Capture d'ecran demandee : les regles publiees dans la console.
     Fait : estProprietaire() (resource.data.owner_uid == request.auth.uid) et sAttribueAMoi()
     (request.resource.data.owner_uid == request.auth.uid) ; tout le reste refuse.
-    Console : regles publiees dans Firestore Database > Regles (capture dans screenshots/).
+    Console : regles publiees dans Firestore Database > Regles, capture :
+    screenshots/billet30_regles_firestore.png
 
 [X] Billet 31 - Photo de profil personnalisable (stockage Supabase).
     Code : src/services/profile-photo.ts
@@ -114,8 +116,8 @@ PARTIE 2 - BILLETS FIREBASE ET SUPABASE (avec IA, 6 points chacun)
     signee ; supabase-storage.sql ecrit (bucket prive 2 Mo images, politiques par dossier
     UID, verification iss/aud du jeton Firebase du projet cloudexamenpratique).
     Console : projet Supabase cree, Third-Party Auth Firebase ajoute, SQL execute, URL et cle
-    publishable dans src/supabase/config.ts, photo televersee avec succes (capture dans
-    screenshots/).
+    publishable dans src/supabase/config.ts, photo televersee avec succes, capture :
+    screenshots/billet31_photo_bucket_supabase.png
     Note : les politiques visent le role "public" et non "authenticated", car le jeton
     Firebase n'a pas de claim "role" (Supabase le traite comme "anon") ; l'isolation repose
     sur la verification iss/aud/sub du jeton signe.
